@@ -116,8 +116,14 @@ type Controls struct {
 	LogFile string `json:"logFile,omitempty"`
 	// LANProxy, when set, shares the tunnel with other devices on the local
 	// network through a mixed listener.
-	LANProxy *LANProxy    `json:"lanProxy,omitempty"`
-	Secrets  secret.Store `json:"-"`
+	LANProxy *LANProxy `json:"lanProxy,omitempty"`
+	// ReflectedRoutes lists addresses or prefixes whose packets the tunnel
+	// sends straight back to the device with source and destination swapped,
+	// so an app can reach services that listen only for network peers, such
+	// as lockdownd for on-device app signing. The host must also route these
+	// addresses into the tunnel.
+	ReflectedRoutes []string     `json:"reflectedRoutes,omitempty"`
+	Secrets         secret.Store `json:"-"`
 }
 
 func readBundleFile(path string) ([]byte, error) {

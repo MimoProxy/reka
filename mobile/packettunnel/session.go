@@ -97,6 +97,7 @@ type Session struct {
 	speed     speedTestState
 	guard     *memoryGuard
 	guardOnce sync.Once
+	reflected atomic.Pointer[[]netip.Prefix]
 }
 
 func newSession() *Session {
@@ -179,6 +180,9 @@ func (s *Session) Submit(data []byte) bool {
 	defer s.input.Unlock()
 	if s.ctx.Err() != nil {
 		return false
+	}
+	if s.reflectPacket(protocol, data) {
+		return true
 	}
 	packet := stack.NewPacketBuffer(stack.PacketBufferOptions{Payload: buffer.MakeWithData(data)})
 	defer packet.DecRef()

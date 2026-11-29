@@ -130,6 +130,7 @@ func StartProfile(snapshot []byte, controls profile.Controls, trace bool) (*Sess
 	s.tunnel = tunnel
 	setProfileFlows(tunnel.Active)
 	s.captureDefaultLogger()
+	s.setReflectedRoutes(controls.ReflectedRoutes)
 	s.profile.mu.Lock()
 	summary := s.profile.summary
 	s.profile.mu.Unlock()
@@ -295,6 +296,7 @@ func (s *Session) ApplyControls(controls profile.Controls) error {
 	if err := s.ctx.Err(); err != nil {
 		return err
 	}
+	s.setReflectedRoutes(controls.ReflectedRoutes)
 	err := p.publish(p.base, p.summary, controls)
 	if err == nil {
 		s.logger.Info("Routing updated", "mode", controls.Mode, "global", controls.Global,
@@ -330,6 +332,7 @@ func (s *Session) ReplaceProfile(snapshot []byte, controls profile.Controls) err
 	if err := s.ctx.Err(); err != nil {
 		return err
 	}
+	s.setReflectedRoutes(controls.ReflectedRoutes)
 	gen, switched, err := p.activate(base, profile.Describe(base), readScriptSource, controls)
 	if err != nil {
 		s.logger.Warn("Profile refresh could not be applied", "profile", controls.ProfileID, "err", err)
