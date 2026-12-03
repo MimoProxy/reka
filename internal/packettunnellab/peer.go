@@ -103,7 +103,15 @@ func Start(address netip.Addr, port uint16) (_ *Peer, err error) {
 		netip.AddrPortFrom(netip.MustParseAddr(DNSServer), 53): dnsSocket.LocalAddr().(*net.UDPAddr).AddrPort(),
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	peer.node, err = sagernet.StartShadowsocksTestServer(netip.AddrPortFrom(address, port), Method, password, logger, targets)
+	// Names under Domain stand for Destination, as the test DNS answers
+	// them: a client that resolved one through the tunnel sends the name.
+	names := func(name string) (netip.Addr, bool) {
+		if strings.HasSuffix(strings.ToLower(strings.TrimSuffix(name, ".")), "."+Domain) {
+			return target, true
+		}
+		return netip.Addr{}, false
+	}
+	peer.node, err = sagernet.StartShadowsocksTestServerWithNames(netip.AddrPortFrom(address, port), Method, password, logger, targets, names)
 	if err != nil {
 		return nil, err
 	}

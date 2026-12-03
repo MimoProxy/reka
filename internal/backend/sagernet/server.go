@@ -70,6 +70,14 @@ func StartShadowsocksServer(listen netip.AddrPort, method, password string, logg
 // StartShadowsocksTestServer relays only explicitly mapped test addresses.
 // The supplied targets are loopback services on the test host.
 func StartShadowsocksTestServer(listen netip.AddrPort, method, password string, logger *slog.Logger, targets map[netip.AddrPort]netip.AddrPort) (*Server, error) {
+	return StartShadowsocksTestServerWithNames(listen, method, password, logger, targets, nil)
+}
+
+// StartShadowsocksTestServerWithNames is StartShadowsocksTestServer for
+// clients that send a domain instead of the address: names maps a requested
+// domain to the test address it stands for, as the test DNS answers it.
+// Clients that saw that answer send the domain to the proxy.
+func StartShadowsocksTestServerWithNames(listen netip.AddrPort, method, password string, logger *slog.Logger, targets map[netip.AddrPort]netip.AddrPort, names func(string) (netip.Addr, bool)) (*Server, error) {
 	if len(targets) == 0 {
 		return nil, errors.New("test node needs at least one target")
 	}
@@ -83,7 +91,11 @@ func StartShadowsocksTestServer(listen netip.AddrPort, method, password string, 
 	return startShadowsocksServer(listen, method, password, logger, func(out *Outbound) RouteFunc {
 		fixed := Fixed(out)
 		return func(ctx context.Context, metadata Metadata) Route {
-			destination, ok := endpoints[netip.AddrPortFrom(metadata.Destination.Addr, metadata.Destination.Port)]
+			addr := metadata.Destination.Addr
+			if !addr.IsValid() && names != nil && metadata.Destination.Domain != "" {
+				addr, _ = names(metadata.Destination.Domain)
+			}
+			destination, ok := endpoints[netip.AddrPortFrom(addr, metadata.Destination.Port)]
 			if !ok {
 				return Route{}
 			}
